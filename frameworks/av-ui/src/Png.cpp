@@ -1,8 +1,7 @@
 #include "av/ui/Png.hpp"
 
 #include <algorithm>
-#include <cstdio>
-#include <memory>
+#include <fstream>
 #include <variant>
 
 namespace av::ui {
@@ -96,12 +95,13 @@ std::vector<std::uint8_t> encode_png(const Canvas& canvas) {
 
 av::core::Status write_png(const std::string& path, const Canvas& canvas) {
     const auto bytes = encode_png(canvas);
-    std::unique_ptr<std::FILE, int (*)(std::FILE*)> file(std::fopen(path.c_str(), "wb"),
-                                                         &std::fclose);
+    std::ofstream file(path, std::ios::binary | std::ios::trunc);
     if (!file) {
         return av::core::Error{av::core::ErrorCode::IoError, "cannot open for writing: " + path};
     }
-    if (std::fwrite(bytes.data(), 1, bytes.size(), file.get()) != bytes.size()) {
+    file.write(reinterpret_cast<const char*>(bytes.data()),
+               static_cast<std::streamsize>(bytes.size()));
+    if (!file) {
         return av::core::Error{av::core::ErrorCode::IoError, "short write: " + path};
     }
     return std::monostate{};
