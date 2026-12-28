@@ -6,6 +6,10 @@ add_executable(av_unit_tests
     audio/DeviceManagerTests.cpp
     audio/NullBackendTests.cpp
     audio/ProcessorTests.cpp
+    arrange/ArrangementTests.cpp
+    arrange/PlayerTests.cpp
+    arrange/TimelineTests.cpp
+    arrange/WavTests.cpp
     audio/RealtimeTests.cpp
     midi/MidiFileTests.cpp
     midi/MidiIntegrationTests.cpp
@@ -27,7 +31,7 @@ add_executable(av_unit_tests
 target_include_directories(av_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../support)
 
 target_link_libraries(av_unit_tests
-    PRIVATE AudioVision::Core AudioVision::Audio AudioVision::Dsp AudioVision::Midi AudioVision::Ui av_warnings
+    PRIVATE AudioVision::Core AudioVision::Audio AudioVision::Arrange AudioVision::Dsp AudioVision::Midi AudioVision::Ui av_warnings
 )
 
 add_test(NAME av_unit_tests COMMAND av_unit_tests)

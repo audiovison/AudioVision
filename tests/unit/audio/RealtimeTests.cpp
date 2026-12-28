@@ -1,4 +1,6 @@
 #include "MiniTest.hpp"
+#include "av/arrange/Arrangement.hpp"
+#include "av/arrange/ArrangementPlayer.hpp"
 #include "av/audio/Processors.hpp"
 #include "av/dsp/Biquad.hpp"
 #include "av/dsp/DelayLine.hpp"
@@ -139,4 +141,40 @@ AV_TEST("MIDI parsing and scheduling perform no heap allocation on the audio pat
         allocations = window.count();
     }
     AV_CHECK_EQ(allocations, std::size_t{0});
+}
+
+AV_TEST("ArrangementPlayer::process performs no heap allocation") {
+    using namespace av::arrange;
+    using av::audio::AudioBufferView;
+    using av::audio::ConstAudioBufferView;
+    using av::audio::TransportInfo;
+    auto created = Arrangement::create(48000, 120.0);
+    AV_CHECK(created.ok());
+    Arrangement arr = std::move(created).value();
+    const TrackId a = arr.add_track("A").value();
+    const TrackId b = arr.add_track("B").value();
+    AudioAsset asset;
+    asset.sample_rate = 48000;
+    asset.channels = 2;
+    asset.samples.assign(8192, 0.25f); // 4096 stereo frames
+    const AssetId id = arr.add_asset(asset).value();
+    AV_CHECK(arr.add_clip(a, id, 0, 0, 2048).ok());
+    AV_CHECK(arr.add_clip(b, id, 512, 0, 4096, 0.5f).ok());
+
+    ArrangementPlayer player;
+    AV_CHECK(player.load(arr).ok()); // allocates here, on the control thread
+    std::vector<float> buffer(256 * 2);
+
+    AudioBufferView view{buffer.data(), 2, 256};
+    ConstAudioBufferView none{};
+    TransportInfo transport;
+    transport.playing = true;
+    {
+        AllocationWindow window;
+        for (std::uint64_t block = 0; block < 32; ++block) {
+            transport.position_frames = block * 256;
+            player.process(view, none, transport);
+        }
+        AV_CHECK_EQ(window.count(), std::size_t{0});
+    }
 }
