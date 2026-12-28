@@ -19,6 +19,7 @@ struct Theme {
     Color meter_low = Color::rgb(60, 200, 120);
     Color meter_high = Color::rgb(235, 80, 60);
     Color border = Color::rgb(90, 90, 104);
+    Color text = Color::rgb(235, 235, 240);
 };
 
 enum class PointerAction : std::uint8_t { Down, Move, Up };

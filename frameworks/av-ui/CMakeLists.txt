@@ -3,6 +3,7 @@
 
 add_library(av_ui
     src/Canvas.cpp
+    src/Font.cpp
     src/Layout.cpp
     src/Png.cpp
     src/Ui.cpp

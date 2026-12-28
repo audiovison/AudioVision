@@ -11,6 +11,7 @@ add_executable(av_unit_tests
     midi/MidiIntegrationTests.cpp
     midi/MidiMessageTests.cpp
     midi/MidiSchedulerTests.cpp
+    ui/FontTests.cpp
     ui/UiTests.cpp
     core/ConfigTests.cpp
     core/EventsTests.cpp

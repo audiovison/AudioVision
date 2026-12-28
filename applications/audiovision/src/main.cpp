@@ -53,11 +53,15 @@ int ui_snapshot(const char* path) {
     av::ui::Panel& root = ui.root();
     root.bounds = av::ui::Rect{0.0f, 0.0f, 640.0f, 360.0f};
 
-    auto button = std::make_unique<av::ui::Button>("Play");
+    auto title = std::make_unique<av::ui::Label>("AUDIOVISION", 2);
+    auto play = std::make_unique<av::ui::Button>("PLAY");
+    auto volume_label = std::make_unique<av::ui::Label>("VOLUME");
     auto slider = std::make_unique<av::ui::Slider>();
     slider->set_value(0.6f);
+    auto monitor_label = std::make_unique<av::ui::Label>("MONITOR");
     auto toggle = std::make_unique<av::ui::Toggle>();
     toggle->set_on(true);
+    auto level_label = std::make_unique<av::ui::Label>("LEVEL");
     auto meter = std::make_unique<av::ui::Meter>();
     meter->set_level(0.5f);
     auto meter_quiet = std::make_unique<av::ui::Meter>();
@@ -65,13 +69,17 @@ int ui_snapshot(const char* path) {
     auto meter_hot = std::make_unique<av::ui::Meter>();
     meter_hot->set_level(0.95f);
 
-    root.add_child(std::move(button));
+    root.add_child(std::move(title));
+    root.add_child(std::move(play));
+    root.add_child(std::move(volume_label));
     root.add_child(std::move(slider));
+    root.add_child(std::move(monitor_label));
     root.add_child(std::move(toggle));
+    root.add_child(std::move(level_label));
     root.add_child(std::move(meter));
     root.add_child(std::move(meter_quiet));
     root.add_child(std::move(meter_hot));
-    av::ui::layout_column(root, 24.0f, 14.0f);
+    av::ui::layout_column(root, 24.0f, 10.0f);
 
     av::ui::Canvas canvas(640, 360);
     ui.render(canvas, av::ui::Theme{});

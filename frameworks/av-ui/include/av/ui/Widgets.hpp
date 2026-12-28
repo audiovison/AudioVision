@@ -36,6 +36,21 @@ private:
     bool pressed_ = false;
 };
 
+// Text label, left-aligned and vertically centred in its bounds.
+class Label final : public Widget {
+public:
+    explicit Label(std::string text = {}, int scale = 1);
+
+    void set_text(std::string text);
+    [[nodiscard]] const std::string& text() const noexcept { return text_; }
+
+    void paint(Canvas& canvas, const Theme& theme) const override;
+
+private:
+    std::string text_;
+    int scale_;
+};
+
 // Horizontal slider with a value in [0, 1]. Dragging keeps updating the value outside the bounds.
 class Slider final : public Widget {
 public:

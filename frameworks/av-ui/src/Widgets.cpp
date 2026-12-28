@@ -1,5 +1,7 @@
 #include "av/ui/Widgets.hpp"
 
+#include "av/ui/Font.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -37,6 +39,7 @@ Button::Button(std::string label) : label_(std::move(label)) {
 void Button::paint(Canvas& canvas, const Theme& theme) const {
     canvas.fill_rect(bounds, pressed_ ? theme.accent_pressed : theme.accent);
     canvas.outline_rect(bounds, 1.0f, theme.border);
+    draw_text_centered(canvas, bounds, label_, theme.text, 2);
 }
 
 bool Button::on_pointer(const PointerEvent& event) {
@@ -57,6 +60,22 @@ bool Button::on_pointer(const PointerEvent& event) {
     }
     }
     return false;
+}
+
+// ---- Label ------------------------------------------------------------------
+
+Label::Label(std::string text, int scale) : text_(std::move(text)), scale_(scale) {
+    preferred = Size{0.0f, static_cast<float>(text_height(scale_))};
+}
+
+void Label::set_text(std::string text) {
+    text_ = std::move(text);
+}
+
+void Label::paint(Canvas& canvas, const Theme& theme) const {
+    const float y =
+        bounds.y + std::floor((bounds.height - static_cast<float>(text_height(scale_))) / 2.0f);
+    draw_text(canvas, Point{bounds.x, y}, text_, theme.text, scale_);
 }
 
 // ---- Slider -----------------------------------------------------------------
