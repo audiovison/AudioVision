@@ -26,12 +26,12 @@ public:
     class ScopedConnection {
     public:
         ScopedConnection() noexcept = default;
-        ScopedConnection(Signal &signal, ConnectionId id) noexcept : signal_(&signal), id_(id) {}
+        ScopedConnection(Signal& signal, ConnectionId id) noexcept : signal_(&signal), id_(id) {}
 
-        ScopedConnection(ScopedConnection &&other) noexcept
+        ScopedConnection(ScopedConnection&& other) noexcept
             : signal_(std::exchange(other.signal_, nullptr)), id_(other.id_) {}
 
-        ScopedConnection &operator=(ScopedConnection &&other) noexcept {
+        ScopedConnection& operator=(ScopedConnection&& other) noexcept {
             if (this != &other) {
                 reset();
                 signal_ = std::exchange(other.signal_, nullptr);
@@ -40,8 +40,8 @@ public:
             return *this;
         }
 
-        ScopedConnection(const ScopedConnection &) = delete;
-        ScopedConnection &operator=(const ScopedConnection &) = delete;
+        ScopedConnection(const ScopedConnection&) = delete;
+        ScopedConnection& operator=(const ScopedConnection&) = delete;
 
         ~ScopedConnection() { reset(); }
 
@@ -53,7 +53,7 @@ public:
         }
 
     private:
-        Signal *signal_ = nullptr;
+        Signal* signal_ = nullptr;
         ConnectionId id_ = 0;
     };
 
@@ -73,7 +73,7 @@ public:
     bool disconnect(ConnectionId id) {
         std::lock_guard lock(mutex_);
         const auto it = std::find_if(slots_.begin(), slots_.end(),
-                                     [id](const Entry &entry) { return entry.id == id; });
+                                     [id](const Entry& entry) { return entry.id == id; });
         if (it == slots_.end()) {
             return false;
         }
@@ -86,11 +86,11 @@ public:
         {
             std::lock_guard lock(mutex_);
             snapshot.reserve(slots_.size());
-            for (const Entry &entry : slots_) {
+            for (const Entry& entry : slots_) {
                 snapshot.push_back(entry.slot);
             }
         }
-        for (const Slot &slot : snapshot) {
+        for (const Slot& slot : snapshot) {
             slot(args...);
         }
     }

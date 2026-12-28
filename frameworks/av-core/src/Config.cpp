@@ -26,7 +26,7 @@ namespace {
 
 [[nodiscard]] std::string to_lower(std::string_view text) {
     std::string out(text);
-    for (char &c : out) {
+    for (char& c : out) {
         c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     }
     return out;
@@ -86,7 +86,17 @@ Status Config::parse(std::string_view text) {
     return std::monostate{};
 }
 
-Status Config::load_file(const std::filesystem::path &path) {
+Status Config::load_file(const std::filesystem::path& path) {
+    std::error_code size_ec;
+    const std::uintmax_t size = std::filesystem::file_size(path, size_ec);
+    if (size_ec) {
+        return Error{ErrorCode::IoError, "cannot stat configuration file: " + path.string()};
+    }
+    if (size > kMaxFileBytes) {
+        return Error{ErrorCode::ResourceExhausted,
+                     "configuration file exceeds 1 MiB: " + path.string()};
+    }
+
     std::ifstream file(path, std::ios::binary);
     if (!file) {
         return Error{ErrorCode::IoError, "cannot open configuration file: " + path.string()};
@@ -120,10 +130,10 @@ Result<std::int64_t> Config::get_int(std::string_view key) const {
     if (!text) {
         return text.error();
     }
-    const std::string &raw = text.value();
+    const std::string& raw = text.value();
     std::int64_t out = 0;
-    const char *begin = raw.data();
-    const char *end = raw.data() + raw.size();
+    const char* begin = raw.data();
+    const char* end = raw.data() + raw.size();
     const auto [ptr, ec] = std::from_chars(begin, end, out);
     if (ec != std::errc{} || ptr != end) {
         return Error{ErrorCode::ParseError, "not an integer: " + std::string(key)};
@@ -136,10 +146,10 @@ Result<double> Config::get_double(std::string_view key) const {
     if (!text) {
         return text.error();
     }
-    const std::string &raw = text.value();
+    const std::string& raw = text.value();
     double out = 0.0;
-    const char *begin = raw.data();
-    const char *end = raw.data() + raw.size();
+    const char* begin = raw.data();
+    const char* end = raw.data() + raw.size();
     const auto [ptr, ec] = std::from_chars(begin, end, out);
     if (ec != std::errc{} || ptr != end) {
         return Error{ErrorCode::ParseError, "not a number: " + std::string(key)};

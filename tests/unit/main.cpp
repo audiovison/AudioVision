@@ -4,7 +4,7 @@
 
 int main() {
     int failed_tests = 0;
-    for (const auto &test : avtest::registry()) {
+    for (const auto& test : avtest::registry()) {
         const int before = avtest::failure_count();
         std::printf("[ RUN      ] %s\n", test.name);
         test.body();

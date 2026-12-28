@@ -18,7 +18,7 @@ AV_TEST("allocate_aligned rejects invalid alignments") {
 }
 
 AV_TEST("allocate_aligned returns memory aligned to the request") {
-    void *p = av::core::allocate_aligned(1024, 64);
+    void* p = av::core::allocate_aligned(1024, 64);
     AV_CHECK(p != nullptr);
     AV_CHECK_EQ(reinterpret_cast<std::uintptr_t>(p) % 64, std::uintptr_t{0});
     av::core::free_aligned(p);
@@ -59,7 +59,7 @@ AV_TEST("AlignedBuffer rejects a non power-of-two alignment") {
     bool threw = false;
     try {
         av::core::AlignedBuffer<int> bad(8, 24);
-    } catch (const std::invalid_argument &) {
+    } catch (const std::invalid_argument&) {
         threw = true;
     }
     AV_CHECK(threw);

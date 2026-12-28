@@ -47,11 +47,11 @@ public:
         : slots_(detail::next_power_of_two(min_capacity == 0 ? 1 : min_capacity)),
           mask_(slots_.size() - 1) {}
 
-    SpscQueue(const SpscQueue &) = delete;
-    SpscQueue &operator=(const SpscQueue &) = delete;
+    SpscQueue(const SpscQueue&) = delete;
+    SpscQueue& operator=(const SpscQueue&) = delete;
 
     // Returns false when the queue is full. The value is not stored in that case.
-    [[nodiscard]] bool try_push(const T &value) noexcept {
+    [[nodiscard]] bool try_push(const T& value) noexcept {
         const std::size_t write = write_.load(std::memory_order_relaxed);
         const std::size_t read = read_.load(std::memory_order_acquire);
         if (write - read == slots_.size()) {
@@ -63,7 +63,7 @@ public:
     }
 
     // Returns false when the queue is empty. `out` is only written on success.
-    [[nodiscard]] bool try_pop(T &out) noexcept {
+    [[nodiscard]] bool try_pop(T& out) noexcept {
         const std::size_t read = read_.load(std::memory_order_relaxed);
         const std::size_t write = write_.load(std::memory_order_acquire);
         if (read == write) {

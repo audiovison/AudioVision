@@ -1,6 +1,7 @@
 #include "MiniTest.hpp"
 #include "av/core/Config.hpp"
 
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -92,4 +93,45 @@ AV_TEST("load_file reads a configuration file from disk") {
 
     AV_CHECK(status.ok());
     AV_CHECK_EQ(config.get_string("ui.theme").value(), std::string("dark"));
+}
+
+AV_TEST("load_file rejects files above the size cap before reading them") {
+    const auto path = std::filesystem::temp_directory_path() / "av_core_config_big.cfg";
+    {
+        std::ofstream out(path, std::ios::binary);
+        std::string filler(Config::kMaxFileBytes + 1, '#');
+        out << filler;
+    }
+    Config config;
+    const auto status = config.load_file(path);
+    std::filesystem::remove(path);
+
+    AV_CHECK(!status.ok());
+    AV_CHECK(status.error().code == ErrorCode::ResourceExhausted);
+    AV_CHECK_EQ(config.size(), std::size_t{0});
+}
+
+AV_TEST(
+    "Config parser on 5000 deterministic random inputs never crashes and reports only ParseError") {
+    std::uint32_t state = 0x12345678u;
+    auto next = [&state]() {
+        state = state * 1664525u + 1013904223u;
+        return state;
+    };
+
+    bool only_parse_errors = true;
+    for (int round = 0; round < 5000; ++round) {
+        const std::size_t length = next() % 128;
+        std::string text;
+        text.reserve(length);
+        for (std::size_t i = 0; i < length; ++i) {
+            text.push_back(static_cast<char>(next() >> 24));
+        }
+        Config config;
+        const auto status = config.parse(text);
+        if (!status.ok() && status.error().code != ErrorCode::ParseError) {
+            only_parse_errors = false;
+        }
+    }
+    AV_CHECK(only_parse_errors);
 }

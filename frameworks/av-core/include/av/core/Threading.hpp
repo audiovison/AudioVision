@@ -8,8 +8,8 @@
 namespace av::core {
 
 // Names the calling thread for debuggers and profilers.
-// Returns true when the platform accepted the name. Linux is implemented in M01;
-// Windows (SetThreadDescription) is planned for M02 and currently returns false.
+// Returns true when the platform accepted the name. Implemented on Linux (pthread_setname_np)
+// and Windows 10 1607+ (SetThreadDescription). Other platforms return false.
 bool set_current_thread_name(std::string_view name) noexcept;
 
 // Manual-reset event: once set, every waiter is released until reset() is called.

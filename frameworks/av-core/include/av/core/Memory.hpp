@@ -16,8 +16,8 @@ namespace av::core {
 
 // Returns nullptr when the alignment is not a power of two or the allocation fails.
 // Release the memory with free_aligned(). Allocation is not real-time safe; call it during setup.
-[[nodiscard]] void *allocate_aligned(std::size_t bytes, std::size_t alignment) noexcept;
-void free_aligned(void *ptr) noexcept;
+[[nodiscard]] void* allocate_aligned(std::size_t bytes, std::size_t alignment) noexcept;
+void free_aligned(void* ptr) noexcept;
 
 // Owning, move-only, fixed-size buffer with guaranteed alignment.
 // Intended for audio sample buffers: allocate during setup, then use it in the audio callback
@@ -44,17 +44,17 @@ public:
         if (count > std::numeric_limits<std::size_t>::max() / sizeof(T)) {
             throw std::bad_array_new_length{};
         }
-        data_ = static_cast<T *>(allocate_aligned(count * sizeof(T), alignment));
+        data_ = static_cast<T*>(allocate_aligned(count * sizeof(T), alignment));
         if (data_ == nullptr) {
             throw std::bad_alloc{};
         }
         std::fill_n(data_, count, T{});
     }
 
-    AlignedBuffer(AlignedBuffer &&other) noexcept
+    AlignedBuffer(AlignedBuffer&& other) noexcept
         : data_(std::exchange(other.data_, nullptr)), size_(std::exchange(other.size_, 0)) {}
 
-    AlignedBuffer &operator=(AlignedBuffer &&other) noexcept {
+    AlignedBuffer& operator=(AlignedBuffer&& other) noexcept {
         if (this != &other) {
             release();
             data_ = std::exchange(other.data_, nullptr);
@@ -63,25 +63,25 @@ public:
         return *this;
     }
 
-    AlignedBuffer(const AlignedBuffer &) = delete;
-    AlignedBuffer &operator=(const AlignedBuffer &) = delete;
+    AlignedBuffer(const AlignedBuffer&) = delete;
+    AlignedBuffer& operator=(const AlignedBuffer&) = delete;
 
     ~AlignedBuffer() { release(); }
 
-    [[nodiscard]] T *data() noexcept { return data_; }
-    [[nodiscard]] const T *data() const noexcept { return data_; }
+    [[nodiscard]] T* data() noexcept { return data_; }
+    [[nodiscard]] const T* data() const noexcept { return data_; }
     [[nodiscard]] std::size_t size() const noexcept { return size_; }
     [[nodiscard]] bool empty() const noexcept { return size_ == 0; }
 
-    [[nodiscard]] T &operator[](std::size_t index) noexcept { return data_[index]; }
-    [[nodiscard]] const T &operator[](std::size_t index) const noexcept { return data_[index]; }
+    [[nodiscard]] T& operator[](std::size_t index) noexcept { return data_[index]; }
+    [[nodiscard]] const T& operator[](std::size_t index) const noexcept { return data_[index]; }
 
-    [[nodiscard]] T *begin() noexcept { return data_; }
-    [[nodiscard]] T *end() noexcept { return data_ + size_; }
-    [[nodiscard]] const T *begin() const noexcept { return data_; }
-    [[nodiscard]] const T *end() const noexcept { return data_ + size_; }
+    [[nodiscard]] T* begin() noexcept { return data_; }
+    [[nodiscard]] T* end() noexcept { return data_ + size_; }
+    [[nodiscard]] const T* begin() const noexcept { return data_; }
+    [[nodiscard]] const T* end() const noexcept { return data_ + size_; }
 
-    void fill(const T &value) noexcept { std::fill_n(data_, size_, value); }
+    void fill(const T& value) noexcept { std::fill_n(data_, size_, value); }
 
 private:
     void release() noexcept {
@@ -90,7 +90,7 @@ private:
         size_ = 0;
     }
 
-    T *data_ = nullptr;
+    T* data_ = nullptr;
     std::size_t size_ = 0;
 };
 

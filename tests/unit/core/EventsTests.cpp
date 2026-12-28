@@ -7,11 +7,11 @@ AV_TEST("Signal delivers arguments to every connected slot") {
     av::core::Signal<int, std::string> signal;
     int total = 0;
     std::string last;
-    signal.connect([&](int v, const std::string &s) {
+    signal.connect([&](int v, const std::string& s) {
         total += v;
         last = s;
     });
-    signal.connect([&](int v, const std::string &) { total += v * 10; });
+    signal.connect([&](int v, const std::string&) { total += v * 10; });
 
     signal.emit(2, "hello");
 

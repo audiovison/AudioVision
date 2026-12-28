@@ -13,27 +13,27 @@
 namespace avtest {
 
 struct TestCase {
-    const char *name;
+    const char* name;
     std::function<void()> body;
 };
 
-inline std::vector<TestCase> &registry() {
+inline std::vector<TestCase>& registry() {
     static std::vector<TestCase> tests;
     return tests;
 }
 
-inline int &failure_count() {
+inline int& failure_count() {
     static int failures = 0;
     return failures;
 }
 
 struct Registrar {
-    Registrar(const char *name, std::function<void()> body) {
+    Registrar(const char* name, std::function<void()> body) {
         registry().push_back({name, std::move(body)});
     }
 };
 
-inline void report_failure(const char *file, int line, const std::string &message) {
+inline void report_failure(const char* file, int line, const std::string& message) {
     ++failure_count();
     std::fprintf(stderr, "  FAILED %s:%d: %s\n", file, line, message.c_str());
 }

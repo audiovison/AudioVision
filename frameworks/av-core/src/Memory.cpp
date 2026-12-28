@@ -8,8 +8,8 @@
 
 namespace av::core {
 
-void *allocate_aligned(std::size_t bytes, std::size_t alignment) noexcept {
-    if (!is_power_of_two(alignment) || alignment < sizeof(void *)) {
+void* allocate_aligned(std::size_t bytes, std::size_t alignment) noexcept {
+    if (!is_power_of_two(alignment) || alignment < sizeof(void*)) {
         return nullptr;
     }
     // Zero-byte requests still return a unique, freeable pointer.
@@ -18,7 +18,7 @@ void *allocate_aligned(std::size_t bytes, std::size_t alignment) noexcept {
 #if defined(_WIN32)
     return _aligned_malloc(size, alignment);
 #else
-    void *result = nullptr;
+    void* result = nullptr;
     if (posix_memalign(&result, alignment, size) != 0) {
         return nullptr;
     }
@@ -26,7 +26,7 @@ void *allocate_aligned(std::size_t bytes, std::size_t alignment) noexcept {
 #endif
 }
 
-void free_aligned(void *ptr) noexcept {
+void free_aligned(void* ptr) noexcept {
 #if defined(_WIN32)
     _aligned_free(ptr);
 #else

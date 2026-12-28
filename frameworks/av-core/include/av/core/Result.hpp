@@ -41,20 +41,20 @@ public:
     explicit operator bool() const noexcept { return ok(); }
 
     // Accessing the value of an error result is a programming error and throws std::logic_error.
-    [[nodiscard]] T &value() & {
+    [[nodiscard]] T& value() & {
         ensure_ok();
         return std::get<0>(storage_);
     }
-    [[nodiscard]] const T &value() const & {
+    [[nodiscard]] const T& value() const& {
         ensure_ok();
         return std::get<0>(storage_);
     }
-    [[nodiscard]] T &&value() && {
+    [[nodiscard]] T&& value() && {
         ensure_ok();
         return std::get<0>(std::move(storage_));
     }
 
-    [[nodiscard]] const Error &error() const {
+    [[nodiscard]] const Error& error() const {
         if (ok()) {
             throw std::logic_error("Result::error() called on a successful result");
         }

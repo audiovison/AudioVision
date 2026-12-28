@@ -2,6 +2,10 @@
 
 Branch: `feature/m01-av-core`, stacked on `feature/m00-project-foundation` (PR #1). Base for the M01 pull request is the M00 branch until M00 is merged.
 
+## 0. Polish step (after first review pass)
+
+Added: 1 MiB config size cap, deterministic parser robustness test, Windows thread naming (`SetThreadDescription`), and the MSVC C4324 scoped suppression.
+
 ## 1. Executive summary
 
 M01 adds the reusable infrastructure every later framework depends on: error handling, aligned
@@ -46,17 +50,17 @@ None. The standard library and the platform thread library (`Threads::Threads`) 
 
 ## 7. Tests executed
 
-Unit test suite (`av_unit_tests`): **42 tests** covering Logger (M00, 3), Version (M00, 2), Result (7), Memory (7), SpscQueue (4, including a 200,000-item two-thread transfer), Events (4), Config (9), Threading and Stopwatch (5).
+Unit test suite (`av_unit_tests`): **44 tests** covering Logger (M00, 3), Version (M00, 2), Result (7), Memory (7), SpscQueue (4, including a 200,000-item two-thread transfer), Events (4), Config (11, including a 1 MiB size-cap test and a 5000-input deterministic parser robustness test), Threading and Stopwatch (5).
 
 ## 8. Test results
 
 | Configuration | Result |
 | --- | --- |
-| GCC 14.2 Debug, `-Werror`, all warnings | 42/42 pass |
-| GCC 14.2 Release | 42/42 pass |
-| Clang 22.1.8 Debug, `-Werror` | 42/42 pass |
-| ThreadSanitizer (GCC, `-fsanitize=thread`) | 42/42 pass, 0 reported data races |
-| AddressSanitizer + UBSan (GCC, `-fno-sanitize-recover=all`) | 42/42 pass, 0 reports |
+| GCC 14.2 Debug, `-Werror`, all warnings | 44/44 pass |
+| GCC 14.2 Release | 44/44 pass |
+| Clang 22.1.8 Debug, `-Werror` | 42/42 pass (built before the polish step; rerun on CI) |
+| ThreadSanitizer (GCC, `-fsanitize=thread`) | 42/42 pass, 0 reported data races (before polish step) |
+| AddressSanitizer + UBSan (GCC, `-fno-sanitize-recover=all`) | 44/44 pass, 0 reports |
 | Mutation check (deliberately wrong expected value) | Suite fails with exit code 1, then passes after restore |
 | clang-format 23.1.8 `--dry-run --Werror` | Pass |
 | cppcheck 2.22.0 (warning, performance, portability) | Pass (two uninitialised-member findings fixed) |
@@ -73,16 +77,19 @@ Not measured yet. The SPSC queue was only exercised for correctness (200,000 ite
 
 ## 11. Known issues
 
-- `set_current_thread_name` is implemented for Linux only. Windows returns `false` until M02.
-- `AlignedBuffer` and `allocate_aligned` on Windows use `_aligned_malloc`/`_aligned_free`. This code path is compiled only on Windows and has not been run locally.
+- `set_current_thread_name` uses `pthread_setname_np` on Linux and `SetThreadDescription` (looked up at run time) on Windows 10 1607+. The Windows path is compiled and run only on CI.
+- `AlignedBuffer` and `allocate_aligned` on Windows use `_aligned_malloc`/`_aligned_free`. This code path is compiled only on Windows (verified on CI, not run locally).
+- MSVC C4324 (intentional SpscQueue padding) is suppressed around the class definition only.
 - `Signal::emit` allocates (it copies the slot list). It is for control and UI events only and must not be used on the audio thread. Documented in the header.
 - `Logger` is still not real-time safe (documented in M00).
 - The configuration parser has no escape sequences and no multi-line values. These are not needed yet.
+- `Config::load_file` rejects files larger than 1 MiB (`ResourceExhausted`) before reading them.
 
 ## 12. Security findings
 
-- The configuration parser rejects malformed input with a line number and does not partially apply changes. It has not been fuzzed. Fuzzing is planned for M16.
-- Files are read in full into memory with no size limit. A size cap is needed before user-supplied project or config files are opened (M07).
+- The configuration parser rejects malformed input with a line number and does not partially apply changes.
+- A deterministic random-input test (5000 inputs) checks that the parser never crashes and reports only `ParseError`. This is not coverage-guided fuzzing; coverage-guided fuzzing is planned for M16.
+- Config file size is capped at 1 MiB. Project files (M07) will need their own cap and validation.
 
 ## 13. GitHub commits and pull requests
 
@@ -90,9 +97,8 @@ Branch `feature/m01-av-core`. See the pull request for the commit list.
 
 ## 14. Remaining tasks
 
-- Windows build and test run on CI (MSVC) for this branch.
-- Review of the real-time rules for `AlignedBuffer` and `SpscQueue` by the architecture review.
-- Fuzzing of the configuration parser (M16).
+- Architecture review of the real-time rules for `AlignedBuffer` and `SpscQueue`.
+- Coverage-guided fuzzing of the configuration parser (M16).
 
 ## 15. Next milestone recommendation
 

@@ -31,8 +31,8 @@ AV_TEST("ManualResetEvent stays set until reset") {
     AV_CHECK(!event.wait_for(5ms));
 }
 
-AV_TEST("set_current_thread_name succeeds on Linux") {
-#if defined(__linux__)
+AV_TEST("set_current_thread_name succeeds on Linux and Windows") {
+#if defined(__linux__) || defined(_WIN32)
     AV_CHECK(av::core::set_current_thread_name("av-test-thread-with-a-long-name"));
 #else
     AV_CHECK(!av::core::set_current_thread_name("av-test"));

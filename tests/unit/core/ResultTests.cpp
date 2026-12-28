@@ -35,7 +35,7 @@ AV_TEST("Reading the value of an error result throws std::logic_error") {
     bool threw = false;
     try {
         (void)bad.value();
-    } catch (const std::logic_error &) {
+    } catch (const std::logic_error&) {
         threw = true;
     }
     AV_CHECK(threw);
@@ -46,7 +46,7 @@ AV_TEST("Reading the error of a success result throws std::logic_error") {
     bool threw = false;
     try {
         (void)good.error();
-    } catch (const std::logic_error &) {
+    } catch (const std::logic_error&) {
         threw = true;
     }
     AV_CHECK(threw);

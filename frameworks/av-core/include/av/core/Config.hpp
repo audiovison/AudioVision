@@ -22,8 +22,11 @@ namespace av::core {
 // Parsing is all-or-nothing: on error the configuration is left unchanged.
 class Config {
 public:
+    // Files larger than this are rejected before they are read (ResourceExhausted).
+    static constexpr std::uintmax_t kMaxFileBytes = 1024 * 1024;
+
     Status parse(std::string_view text);
-    Status load_file(const std::filesystem::path &path);
+    Status load_file(const std::filesystem::path& path);
 
     void set(std::string key, std::string value);
     [[nodiscard]] bool contains(std::string_view key) const;

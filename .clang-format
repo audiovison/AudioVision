@@ -9,4 +9,6 @@ BreakBeforeBraces: Attach
 IncludeBlocks: Regroup
 SortIncludes: CaseSensitive
 Standard: c++20
+PointerAlignment: Left
+DerivePointerAlignment: false
 ---
