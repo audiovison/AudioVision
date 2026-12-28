@@ -11,7 +11,7 @@ Release gates are proposals, not delivery-date promises.
 | M03 | Audio Engine Alpha | Planned |
 | M04 | DSP Framework | Complete (PR #5) |
 | M05 | MIDI Framework | Complete on branch feature/m05-midi (messages, parser, scheduler, clock, SMF). Device I/O deferred. |
-| M06 | Custom UI Framework | Planned |
+| M06 | Custom UI Framework | Complete on branch feature/m06-ui-framework (software toolkit, widgets, layout, PNG snapshots and original 5x7 text rendering). Window, GPU and keyboard input deferred. |
 | M07 | DAW Arrangement | Planned |
 | M08 | Professional Mixer | Planned |
 | M09 | Built-in Effects | Planned |
