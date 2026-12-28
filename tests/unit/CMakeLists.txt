@@ -1,9 +1,12 @@
 add_executable(av_unit_tests
     main.cpp
     audio/AlsaBackendTests.cpp
+    audio/AudioEngineTests.cpp
     audio/AudioTypesTests.cpp
     audio/DeviceManagerTests.cpp
     audio/NullBackendTests.cpp
+    audio/ProcessorTests.cpp
+    audio/RealtimeTests.cpp
     core/ConfigTests.cpp
     core/EventsTests.cpp
     core/LogTests.cpp

@@ -114,6 +114,39 @@ public:
         }
     }
 
+    IoResult write_interleaved(const float* samples, std::size_t frames) noexcept override {
+        if (pcm_ == nullptr) {
+            return IoResult{0, false, true};
+        }
+        const snd_pcm_sframes_t written = snd_pcm_writei(pcm_, samples, frames);
+        if (written >= 0) {
+            return IoResult{static_cast<std::size_t>(written), false, false};
+        }
+        if (written == -EPIPE) {
+            // Underrun: the device stopped because the buffer ran dry. Re-prepare and let the
+            // caller retry.
+            snd_pcm_prepare(pcm_);
+            return IoResult{0, true, false};
+        }
+        return IoResult{0, false, true};
+    }
+
+    IoResult read_interleaved(float* samples, std::size_t frames) noexcept override {
+        if (pcm_ == nullptr) {
+            return IoResult{0, false, true};
+        }
+        const snd_pcm_sframes_t read = snd_pcm_readi(pcm_, samples, frames);
+        if (read >= 0) {
+            return IoResult{static_cast<std::size_t>(read), false, false};
+        }
+        if (read == -EPIPE) {
+            // Overrun: samples were lost because nobody read them in time.
+            snd_pcm_prepare(pcm_);
+            return IoResult{0, true, false};
+        }
+        return IoResult{0, false, true};
+    }
+
 private:
     snd_pcm_t* pcm_;
     DeviceInfo info_;

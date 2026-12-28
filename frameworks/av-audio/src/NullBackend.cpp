@@ -1,5 +1,6 @@
 #include "av/audio/NullBackend.hpp"
 
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <utility>
@@ -27,6 +28,18 @@ public:
     const StreamConfig& config() const noexcept override { return config_; }
     bool is_open() const noexcept override { return open_; }
     void close() noexcept override { open_ = false; }
+
+    IoResult write_interleaved(const float* /*samples*/, std::size_t frames) noexcept override {
+        return IoResult{frames, false, !open_};
+    }
+
+    IoResult read_interleaved(float* samples, std::size_t frames) noexcept override {
+        if (!open_) {
+            return IoResult{0, false, true};
+        }
+        std::fill_n(samples, frames * config_.channels, 0.0f);
+        return IoResult{frames, false, false};
+    }
 
 private:
     DeviceInfo info_;

@@ -3,11 +3,19 @@
 #include "av/audio/AudioTypes.hpp"
 #include "av/core/Result.hpp"
 
+#include <cstddef>
 #include <memory>
 #include <string_view>
 #include <vector>
 
 namespace av::audio {
+
+// Result of one block transfer. Plain data, safe to use on the real-time thread.
+struct IoResult {
+    std::size_t frames = 0; // frames transferred
+    bool xrun = false;      // an underrun or overrun happened and was recovered
+    bool failed = false;    // the device is unusable and the stream must stop
+};
 
 // An opened device. Owned by the caller; closes itself when destroyed.
 //
@@ -26,6 +34,14 @@ public:
     [[nodiscard]] virtual bool is_open() const noexcept = 0;
     // Idempotent. Releases the hardware or backend handle.
     virtual void close() noexcept = 0;
+
+    // Interleaved Float32 block I/O, used by the audio engine's real-time thread.
+    // Each call may transfer fewer frames than requested. The caller loops until done.
+    // An xrun (underrun or overrun) is reported with `xrun`, and the device is recovered.
+    [[nodiscard]] virtual IoResult write_interleaved(const float* samples,
+                                                     std::size_t frames) noexcept = 0;
+    [[nodiscard]] virtual IoResult read_interleaved(float* samples,
+                                                    std::size_t frames) noexcept = 0;
 };
 
 // A platform audio API implementation (ALSA, WASAPI, Null, ...).
