@@ -7,6 +7,7 @@
 #include "av/dsp/Meter.hpp"
 #include "av/midi/MidiParser.hpp"
 #include "av/midi/MidiScheduler.hpp"
+#include "av/mixer/Mixer.hpp"
 
 #include <cstdlib>
 #include <new>
@@ -174,6 +175,41 @@ AV_TEST("ArrangementPlayer::process performs no heap allocation") {
         for (std::uint64_t block = 0; block < 32; ++block) {
             transport.position_frames = block * 256;
             player.process(view, none, transport);
+        }
+        AV_CHECK_EQ(window.count(), std::size_t{0});
+    }
+}
+
+AV_TEST("Mixer::process performs no heap allocation") {
+    using av::audio::AudioBufferView;
+    using av::audio::ConstAudioBufferView;
+    using av::audio::TransportInfo;
+    struct Invert final : av::mixer::Insert {
+        void process(AudioBufferView stereo, const TransportInfo&) noexcept override {
+            for (std::size_t i = 0; i < stereo.frames * stereo.channels; ++i) {
+                stereo.data[i] = -stereo.data[i];
+            }
+        }
+    };
+    auto created = av::mixer::Mixer::create(48000, 2, 1, 256);
+    AV_CHECK(created.ok());
+    auto mixer = std::move(created).value();
+    Invert insert;
+    AV_CHECK(mixer->set_strip_insert(0, 0, &insert).ok());
+    AV_CHECK(mixer->set_strip_group(1, 0).ok());
+    AV_CHECK(mixer->set_strip_send(0, 0, 0.5f).ok());
+
+    std::vector<float> a(256, 0.3f);
+    std::vector<float> b(256, -0.2f);
+    const ConstAudioBufferView inputs[2] = {ConstAudioBufferView{a.data(), 1, 256},
+                                            ConstAudioBufferView{b.data(), 1, 256}};
+    std::vector<float> out(512, 0.0f);
+    TransportInfo transport;
+    transport.playing = true;
+    {
+        AllocationWindow window;
+        for (int block = 0; block < 32; ++block) {
+            mixer->process(AudioBufferView{out.data(), 2, 256}, inputs, transport);
         }
         AV_CHECK_EQ(window.count(), std::size_t{0});
     }

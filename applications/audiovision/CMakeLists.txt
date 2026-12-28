@@ -3,5 +3,5 @@ add_executable(audiovision
 )
 
 target_link_libraries(audiovision
-    PRIVATE AudioVision::Core AudioVision::Audio AudioVision::Ui av_warnings
+    PRIVATE AudioVision::Core AudioVision::Audio AudioVision::Ui AudioVision::Mixer av_warnings
 )

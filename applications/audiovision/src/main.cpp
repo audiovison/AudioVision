@@ -6,16 +6,20 @@
 #include "av/audio/DeviceManager.hpp"
 #include "av/core/Log.hpp"
 #include "av/core/Version.hpp"
+#include "av/mixer/Mixer.hpp"
+#include "av/mixer/MixerView.hpp"
 #include "av/ui/Layout.hpp"
 #include "av/ui/Png.hpp"
 #include "av/ui/Ui.hpp"
 
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <exception>
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -94,6 +98,53 @@ int ui_snapshot(const char* path) {
 
 } // namespace
 
+// Renders a four-strip mixer with a test signal on each strip, so the meters show levels.
+int mixer_snapshot(const char* path) {
+    auto created = av::mixer::Mixer::create(48000, 4, 1, 512);
+    if (!created.ok()) {
+        return 1;
+    }
+    auto mixer = std::move(created).value();
+    (void)mixer->set_strip_gain(0, 1.0f);
+    (void)mixer->set_strip_pan(1, -0.5f);
+    (void)mixer->set_strip_gain(2, 0.6f);
+    (void)mixer->set_strip_mute(3, true);
+    (void)mixer->set_strip_group(1, 0);
+    (void)mixer->set_group_gain(0, 0.8f);
+    (void)mixer->set_master_gain(0.9f);
+
+    // Strips 0..2 get a sine at different levels. Strip 3 is muted, so its meter stays at zero.
+    std::vector<float> tone(512);
+    const float amplitudes[4] = {0.9f, 0.5f, 0.3f, 0.8f};
+    std::vector<std::vector<float>> inputs(4, std::vector<float>(512));
+    std::vector<av::audio::ConstAudioBufferView> views;
+    std::vector<float> out(512 * 2);
+    for (std::size_t s = 0; s < 4; ++s) {
+        for (std::size_t f = 0; f < 512; ++f) {
+            inputs[s][f] =
+                amplitudes[s] * std::sin(2.0f * 3.14159265f * 220.0f * static_cast<float>(s + 1) *
+                                         static_cast<float>(f) / 48000.0f);
+        }
+        views.push_back(av::audio::ConstAudioBufferView{inputs[s].data(), 1, 512});
+    }
+    av::audio::TransportInfo transport;
+    transport.playing = true;
+    mixer->process(av::audio::AudioBufferView{out.data(), 2, 512}, views, transport);
+
+    av::ui::Ui ui(460.0f, 340.0f);
+    av::mixer::MixerView view(ui, *mixer, {"Drums", "Bass", "Keys", "Lead"});
+    view.sync_meters();
+    av::ui::Canvas canvas(460, 340);
+    ui.render(canvas, av::ui::Theme{});
+    const auto written = av::ui::write_png(path, canvas);
+    if (!written.ok()) {
+        std::fprintf(stderr, "%s\n", written.error().message.c_str());
+        return 1;
+    }
+    std::printf("Wrote mixer snapshot to %s\n", path);
+    return 0;
+}
+
 int run(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--version") == 0) {
@@ -105,6 +156,9 @@ int run(int argc, char** argv) {
         }
         if (std::strcmp(argv[i], "--ui-snapshot") == 0 && i + 1 < argc) {
             return ui_snapshot(argv[i + 1]);
+        }
+        if (std::strcmp(argv[i], "--mixer-snapshot") == 0 && i + 1 < argc) {
+            return mixer_snapshot(argv[i + 1]);
         }
     }
 

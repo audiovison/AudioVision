@@ -13,7 +13,7 @@ Release gates are proposals, not delivery-date promises.
 | M05 | MIDI Framework | Complete on branch feature/m05-midi (messages, parser, scheduler, clock, SMF). Device I/O deferred. |
 | M06 | Custom UI Framework | Complete on branch feature/m06-ui-framework (software toolkit, widgets, layout, PNG snapshots and original 5x7 text rendering). Window, GPU and keyboard input deferred. |
 | M07 | DAW Arrangement | Complete on branch feature/m07-arrangement (arrangement model, playback through the engine, WAV read/write). Editing and timeline UI deferred. |
-| M08 | Professional Mixer | Planned |
+| M08 | Professional Mixer | Complete on branch feature/m08-mixer (strips, groups, aux sends, inserts, meters, UI). Fader is horizontal for now; vertical fader and M/S labels deferred. |
 | M09 | Built-in Effects | Planned |
 | M10 | Built-in Instruments | Planned |
 | M11 | VST3 Plugin Hosting | Planned |
