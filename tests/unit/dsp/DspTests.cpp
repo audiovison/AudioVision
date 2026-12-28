@@ -6,6 +6,8 @@
 #include "av/dsp/SmoothedValue.hpp"
 
 #include <cmath>
+#include <limits>
+#include <stdexcept>
 #include <vector>
 
 namespace {
@@ -148,4 +150,81 @@ AV_TEST("LevelMeter peak decays when the signal drops") {
     meter.process(quiet.data(), quiet.size());
     AV_CHECK(meter.peak() < 0.5f);
     AV_CHECK(meter.peak() > 0.0f);
+}
+
+AV_TEST("Positive subnormal gain converts to a finite dB value") {
+    const float tiny = std::numeric_limits<float>::denorm_min();
+    const float db = av::dsp::gain_to_db(tiny);
+    AV_CHECK(std::isfinite(db));
+    AV_CHECK(db < -800.0f && db > -1000.0f);
+    AV_CHECK(av::dsp::gain_to_db(std::numeric_limits<float>::quiet_NaN()) < -1000.0f);
+    AV_CHECK(av::dsp::gain_to_db(-1.0f) < -1000.0f);
+}
+
+AV_TEST("DelayLine rejects a maximum delay that cannot be stored") {
+    bool threw_max = false;
+    try {
+        av::dsp::DelayLine line(std::numeric_limits<std::size_t>::max());
+    } catch (const std::length_error&) {
+        threw_max = true;
+    }
+    AV_CHECK(threw_max);
+
+    bool threw_edge = false;
+    try {
+        av::dsp::DelayLine line(std::numeric_limits<std::size_t>::max() - 1);
+    } catch (const std::length_error&) {
+        threw_edge = true;
+    }
+    AV_CHECK(threw_edge);
+}
+
+AV_TEST("LevelMeter clamps the peak decay to [0, 1] and maps NaN to the default") {
+    const float loud = 1.0f;
+    const float quiet = 0.0f;
+
+    av::dsp::LevelMeter negative(-1.0f); // clamped to 0: the peak is gone after one quiet sample
+    negative.process(&loud, 1);
+    negative.process(&quiet, 1);
+    AV_CHECK(negative.peak() == 0.0f);
+
+    av::dsp::LevelMeter above(2.0f); // clamped to 1: the peak holds
+    above.process(&loud, 1);
+    above.process(&quiet, 1);
+    AV_CHECK(above.peak() == 1.0f);
+
+    av::dsp::LevelMeter nan(std::numeric_limits<float>::quiet_NaN());
+    nan.process(&loud, 1);
+    nan.process(&quiet, 1);
+    AV_CHECK(std::fabs(nan.peak() - av::dsp::LevelMeter::kDefaultPeakDecay) < 1e-6f);
+}
+
+AV_TEST("LevelMeter RMS is cumulative since reset, so reset defines the window") {
+    av::dsp::LevelMeter meter(1.0f);
+    const std::vector<float> loud(100, 0.5f);
+    meter.process(loud.data(), loud.size());
+    AV_CHECK(std::fabs(meter.rms() - 0.5f) < 1e-6f);
+
+    // Without a reset, a quieter block only moves the average part of the way.
+    const std::vector<float> quiet(100, 0.25f);
+    meter.process(quiet.data(), quiet.size());
+    AV_CHECK(std::fabs(meter.rms() - std::sqrt((0.25 * 100 + 0.0625 * 100) / 200.0)) < 1e-4f);
+
+    // After a reset the window starts over and only the new block counts.
+    meter.reset();
+    meter.process(quiet.data(), quiet.size());
+    AV_CHECK(std::fabs(meter.rms() - 0.25f) < 1e-6f);
+}
+
+AV_TEST("Biquad ignores non-finite parameters and keeps its previous setting") {
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double inf = std::numeric_limits<double>::infinity();
+
+    av::dsp::Biquad filter;
+    filter.set_passthrough();
+    filter.set_peak(kRate, 1000.0, 1.0, nan);
+    filter.set_peak(kRate, 1000.0, 1.0, inf);
+    filter.set_lowpass(kRate, nan, 0.707);
+    filter.set_highpass(kRate, 1000.0, inf);
+    AV_CHECK(filter.process(0.5f) == 0.5f);
 }

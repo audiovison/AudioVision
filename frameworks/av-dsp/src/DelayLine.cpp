@@ -1,10 +1,20 @@
 #include "av/dsp/DelayLine.hpp"
 
 #include <algorithm>
+#include <limits>
+#include <stdexcept>
 
 namespace av::dsp {
 
-DelayLine::DelayLine(std::size_t max_delay) : buffer_(max_delay + 1), max_delay_(max_delay) {}
+std::size_t DelayLine::checked_slots(std::size_t max_delay) {
+    if (max_delay >= std::numeric_limits<std::size_t>::max() - 1) {
+        throw std::length_error("DelayLine: max_delay is too large");
+    }
+    return max_delay + 1;
+}
+
+DelayLine::DelayLine(std::size_t max_delay)
+    : buffer_(checked_slots(max_delay)), max_delay_(max_delay) {}
 
 void DelayLine::push(float sample) noexcept {
     buffer_[write_index_] = sample;

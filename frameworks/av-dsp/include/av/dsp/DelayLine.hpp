@@ -11,6 +11,8 @@ namespace av::dsp {
 class DelayLine {
 public:
     // `max_delay` is the largest delay in samples that read() may use. At least one sample is kept.
+    // Throws std::length_error when max_delay is too large to store (max_delay + 1 must not
+    // overflow).
     explicit DelayLine(std::size_t max_delay);
 
     // Writes the next input sample, which becomes the most recent one.
@@ -23,6 +25,8 @@ public:
     [[nodiscard]] std::size_t max_delay() const noexcept { return max_delay_; }
 
 private:
+    static std::size_t checked_slots(std::size_t max_delay);
+
     av::core::AlignedBuffer<float> buffer_;
     std::size_t max_delay_;
     std::size_t write_index_ = 0;

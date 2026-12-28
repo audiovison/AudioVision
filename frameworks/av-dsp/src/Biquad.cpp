@@ -9,6 +9,9 @@ namespace {
 constexpr double kPi = 3.14159265358979323846;
 
 bool valid(double sample_rate, double frequency, double q) noexcept {
+    if (!std::isfinite(sample_rate) || !std::isfinite(frequency) || !std::isfinite(q)) {
+        return false;
+    }
     return sample_rate > 0.0 && frequency > 0.0 && frequency < sample_rate / 2.0 && q > 0.0;
 }
 
@@ -37,7 +40,7 @@ void Biquad::set_highpass(double sample_rate, double frequency, double q) noexce
 }
 
 void Biquad::set_peak(double sample_rate, double frequency, double q, double gain_db) noexcept {
-    if (!valid(sample_rate, frequency, q)) {
+    if (!valid(sample_rate, frequency, q) || !std::isfinite(gain_db)) {
         return;
     }
     const double a = std::pow(10.0, gain_db / 40.0);

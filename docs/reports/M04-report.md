@@ -16,10 +16,17 @@ The framework has no device, window or threading dependency. It only depends on 
 ## Real-time safety
 `Biquad::process`, `DelayLine::push/read`, `LevelMeter::process` and `SmoothedValue::next` do not allocate. This is checked by a counting `operator new` test (`RealtimeTests.cpp`).
 
+## Review fixes (second pass)
+- `DelayLine`: constructor throws `std::length_error` when `max_delay + 1` would overflow.
+- `LevelMeter`: `peak_decay` clamped to [0, 1]; NaN uses `kDefaultPeakDecay`.
+- `LevelMeter`: RMS window documented as cumulative since `reset()`, with a test.
+- `Biquad`: non-finite sample rate, frequency, Q or `gain_db` is ignored.
+- `gain_to_db`: positive subnormal gains now return a finite dB value (about -897 dB for the smallest). Only zero, negative and NaN map to -infinity.
+
 ## Test results (execution evidence)
-- GCC 14.2 Debug, `-Werror`: 96/96 pass (M03 had 83, so +13 DSP tests).
-- ASan+UBSan (`-fno-sanitize-recover=all`): 96/96, no reports.
-- ThreadSanitizer: 96/96, no reports.
+- GCC 14.2 Debug, `-Werror`: 101/101 pass (83 at M03, plus 18 DSP tests).
+- ASan+UBSan (`-fno-sanitize-recover=all`): 101/101, no reports.
+- ThreadSanitizer: 101/101, no reports.
 - `av-check` (format, cppcheck with av-dsp includes, build, ctest): passes.
 
 ## Issues found during this milestone

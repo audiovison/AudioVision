@@ -4,7 +4,17 @@
 
 namespace av::dsp {
 
-LevelMeter::LevelMeter(float peak_decay) noexcept : peak_decay_(peak_decay) {}
+LevelMeter::LevelMeter(float peak_decay) noexcept {
+    if (peak_decay != peak_decay) { // NaN
+        peak_decay_ = kDefaultPeakDecay;
+    } else if (peak_decay < 0.0f) {
+        peak_decay_ = 0.0f;
+    } else if (peak_decay > 1.0f) {
+        peak_decay_ = 1.0f;
+    } else {
+        peak_decay_ = peak_decay;
+    }
+}
 
 void LevelMeter::process(const float* samples, std::size_t count) noexcept {
     if (samples == nullptr) {

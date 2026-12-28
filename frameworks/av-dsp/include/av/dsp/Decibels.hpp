@@ -12,11 +12,12 @@ namespace av::dsp {
 
 // Converts a linear gain to decibels. Zero or negative input returns -infinity.
 [[nodiscard]] inline float gain_to_db(float gain) noexcept {
-    constexpr float kSmallest = std::numeric_limits<float>::min();
-    // Clamp before the logarithm so the argument is always positive. Silence is handled explicitly.
-    const float safe = gain > kSmallest ? gain : kSmallest;
-    const float db = 20.0f * std::log10(safe);
-    return gain > kSmallest ? db : -std::numeric_limits<float>::infinity();
+    // Zero, negative and NaN have no logarithm and map to silence. Positive subnormal values are
+    // valid.
+    if (!(gain > 0.0f)) {
+        return -std::numeric_limits<float>::infinity();
+    }
+    return 20.0f * std::log10(gain);
 }
 
 } // namespace av::dsp
