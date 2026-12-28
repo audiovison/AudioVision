@@ -1,0 +1,19 @@
+# Build output (never commit generated build folders)
+build/
+out/
+cmake-build-*/
+CMakeUserPresets.json
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+*.user
+.DS_Store
+Thumbs.db
+
+# Audio/session artefacts produced during testing
+*.avp.bak
+*.wav
+*.aiff
+*.flac
