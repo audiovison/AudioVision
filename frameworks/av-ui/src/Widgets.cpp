@@ -1,0 +1,170 @@
+#include "av/ui/Widgets.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <utility>
+
+namespace av::ui {
+
+namespace {
+
+float clamp01(float value) noexcept {
+    if (!(value == value)) { // NaN
+        return 0.0f;
+    }
+    return std::clamp(value, 0.0f, 1.0f);
+}
+
+} // namespace
+
+// ---- Panel ------------------------------------------------------------------
+
+Panel::Panel(bool filled) : filled_(filled) {}
+
+void Panel::paint(Canvas& canvas, const Theme& theme) const {
+    if (filled_) {
+        canvas.fill_rect(bounds, theme.panel);
+    }
+}
+
+// ---- Button -----------------------------------------------------------------
+
+Button::Button(std::string label) : label_(std::move(label)) {
+    preferred = Size{0.0f, 36.0f};
+}
+
+void Button::paint(Canvas& canvas, const Theme& theme) const {
+    canvas.fill_rect(bounds, pressed_ ? theme.accent_pressed : theme.accent);
+    canvas.outline_rect(bounds, 1.0f, theme.border);
+}
+
+bool Button::on_pointer(const PointerEvent& event) {
+    switch (event.action) {
+    case PointerAction::Down:
+        pressed_ = true;
+        return true;
+    case PointerAction::Move:
+        return pressed_;
+    case PointerAction::Up: {
+        const bool released_inside = bounds.contains(event.position);
+        const bool was_pressed = pressed_;
+        pressed_ = false;
+        if (was_pressed && released_inside && on_click) {
+            on_click();
+        }
+        return true;
+    }
+    }
+    return false;
+}
+
+// ---- Slider -----------------------------------------------------------------
+
+Slider::Slider() {
+    preferred = Size{0.0f, 24.0f};
+}
+
+void Slider::set_value(float value) noexcept {
+    value_ = clamp01(value);
+}
+
+void Slider::paint(Canvas& canvas, const Theme& theme) const {
+    const float track_height = 6.0f;
+    const float track_y = bounds.y + (bounds.height - track_height) / 2.0f;
+    canvas.fill_rect(Rect{bounds.x, track_y, bounds.width, track_height}, theme.track);
+    canvas.fill_rect(Rect{bounds.x, track_y, bounds.width * value_, track_height}, theme.accent);
+    const float knob_width = 10.0f;
+    const float knob_x = bounds.x + bounds.width * value_ - knob_width / 2.0f;
+    canvas.fill_rect(Rect{knob_x, bounds.y, knob_width, bounds.height}, theme.knob);
+}
+
+bool Slider::on_pointer(const PointerEvent& event) {
+    if (event.action == PointerAction::Up) {
+        dragging_ = false;
+        return true;
+    }
+    if (event.action == PointerAction::Down) {
+        dragging_ = true;
+    }
+    if (!dragging_ || bounds.width <= 0.0f) {
+        return false;
+    }
+    const float value = clamp01((event.position.x - bounds.x) / bounds.width);
+    if (value != value_) {
+        value_ = value;
+        if (on_change) {
+            on_change(value_);
+        }
+    }
+    return true;
+}
+
+// ---- Toggle -----------------------------------------------------------------
+
+Toggle::Toggle() {
+    preferred = Size{0.0f, 28.0f};
+}
+
+void Toggle::set_on(bool on) noexcept {
+    on_ = on;
+}
+
+void Toggle::paint(Canvas& canvas, const Theme& theme) const {
+    canvas.fill_rect(bounds, on_ ? theme.accent : theme.track);
+    canvas.outline_rect(bounds, 1.0f, theme.border);
+    const float knob = bounds.height - 6.0f;
+    const float knob_x = on_ ? bounds.right() - knob - 3.0f : bounds.x + 3.0f;
+    canvas.fill_rect(Rect{knob_x, bounds.y + 3.0f, knob, knob}, theme.knob);
+}
+
+bool Toggle::on_pointer(const PointerEvent& event) {
+    switch (event.action) {
+    case PointerAction::Down:
+        pressed_ = true;
+        return true;
+    case PointerAction::Move:
+        return pressed_;
+    case PointerAction::Up: {
+        const bool released_inside = bounds.contains(event.position);
+        const bool was_pressed = pressed_;
+        pressed_ = false;
+        if (was_pressed && released_inside) {
+            on_ = !on_;
+            if (on_change) {
+                on_change(on_);
+            }
+        }
+        return true;
+    }
+    }
+    return false;
+}
+
+// ---- Meter ------------------------------------------------------------------
+
+Meter::Meter() {
+    preferred = Size{0.0f, 18.0f};
+}
+
+float Meter::normalized(float linear) noexcept {
+    // -60 dB .. 0 dB maps to 0 .. 1. Silence and NaN map to 0. Values above 0 dB are clipped to 1.
+    if (!(linear > 0.0f)) {
+        return 0.0f;
+    }
+    const float db = 20.0f * std::log10(std::max(linear, std::numeric_limits<float>::min()));
+    return clamp01((db + 60.0f) / 60.0f);
+}
+
+void Meter::set_level(float linear) noexcept {
+    level_ = normalized(linear);
+}
+
+void Meter::paint(Canvas& canvas, const Theme& theme) const {
+    canvas.fill_rect(bounds, theme.track);
+    const Color fill = level_ > 0.85f ? theme.meter_high : theme.meter_low;
+    canvas.fill_rect(Rect{bounds.x, bounds.y, bounds.width * level_, bounds.height}, fill);
+    canvas.outline_rect(bounds, 1.0f, theme.border);
+}
+
+} // namespace av::ui
