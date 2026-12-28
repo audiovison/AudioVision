@@ -36,6 +36,7 @@ endif()
 add_subdirectory(frameworks/av-core)
 add_subdirectory(frameworks/av-audio)
 add_subdirectory(frameworks/av-dsp)
+add_subdirectory(frameworks/av-midi)
 add_subdirectory(applications/audiovision)
 
 if(AV_BUILD_TESTS)

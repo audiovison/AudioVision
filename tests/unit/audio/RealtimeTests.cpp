@@ -3,6 +3,8 @@
 #include "av/dsp/Biquad.hpp"
 #include "av/dsp/DelayLine.hpp"
 #include "av/dsp/Meter.hpp"
+#include "av/midi/MidiParser.hpp"
+#include "av/midi/MidiScheduler.hpp"
 
 #include <cstdlib>
 #include <new>
@@ -102,6 +104,37 @@ AV_TEST("Biquad and DelayLine processing performs no heap allocation") {
                 sample = delay.read(120);
             }
             meter.process(block.data(), block.size());
+        }
+        allocations = window.count();
+    }
+    AV_CHECK_EQ(allocations, std::size_t{0});
+}
+
+namespace {
+struct NullSink final : av::midi::MidiEventSink {
+    std::size_t count = 0;
+    void on_midi(std::size_t, const av::midi::MidiMessage&) noexcept override { ++count; }
+};
+} // namespace
+
+AV_TEST("MIDI parsing and scheduling perform no heap allocation on the audio path") {
+    av::midi::MidiParser parser;
+    av::midi::MidiEventScheduler scheduler(64);
+    NullSink sink;
+    const std::uint8_t wire[] = {0x90, 60, 100, 64, 90, 0x80, 60, 0};
+    // Queue events before the window opens: pushing is control-thread work.
+    for (std::uint64_t i = 0; i < 16; ++i) {
+        (void)scheduler.push(i * 16, av::midi::note_on(0, 60, 100));
+    }
+
+    std::size_t allocations = 0;
+    {
+        AllocationWindow window;
+        for (int i = 0; i < 100; ++i) {
+            parser.feed_all(wire, sizeof(wire), [](const av::midi::MidiMessage&) {});
+        }
+        for (std::uint64_t block = 0; block < 4; ++block) {
+            scheduler.process(block * 64, 64, sink);
         }
         allocations = window.count();
     }

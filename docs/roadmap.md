@@ -10,7 +10,7 @@ Release gates are proposals, not delivery-date promises.
 | M02 | Audio Device Framework | Complete on PR #3 (stacked on M01). Linux ALSA and Null backends. Windows WASAPI deferred as a tracked gap. |
 | M03 | Audio Engine Alpha | Planned |
 | M04 | DSP Framework | Complete (PR #5) |
-| M05 | MIDI Framework | Planned |
+| M05 | MIDI Framework | Complete on branch feature/m05-midi (messages, parser, scheduler, clock, SMF). Device I/O deferred. |
 | M06 | Custom UI Framework | Planned |
 | M07 | DAW Arrangement | Planned |
 | M08 | Professional Mixer | Planned |
