@@ -1,0 +1,32 @@
+#pragma once
+
+namespace av::dsp {
+
+// Second-order IIR filter (Direct Form I) with coefficients from the RBJ Audio EQ Cookbook.
+// Each channel needs its own Biquad, because the filter keeps state between samples.
+// process() does no allocation and no locking, so it is safe on the real-time thread.
+class Biquad {
+public:
+    // All setters require 0 < frequency < sample_rate / 2 and q > 0. Invalid input leaves the
+    // filter unchanged.
+    void set_lowpass(double sample_rate, double frequency, double q) noexcept;
+    void set_highpass(double sample_rate, double frequency, double q) noexcept;
+    void set_peak(double sample_rate, double frequency, double q, double gain_db) noexcept;
+    void set_passthrough() noexcept;
+
+    // Clears the delay state (for example at a transport rewind).
+    void reset() noexcept;
+
+    [[nodiscard]] float process(float input) noexcept;
+
+private:
+    void set_coefficients(double b0, double b1, double b2, double a0, double a1,
+                          double a2) noexcept;
+
+    // Normalised coefficients (a0 == 1).
+    double b0_ = 1.0, b1_ = 0.0, b2_ = 0.0, a1_ = 0.0, a2_ = 0.0;
+    // Delay state.
+    double x1_ = 0.0, x2_ = 0.0, y1_ = 0.0, y2_ = 0.0;
+};
+
+} // namespace av::dsp

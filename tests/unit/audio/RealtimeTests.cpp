@@ -1,5 +1,8 @@
 #include "MiniTest.hpp"
 #include "av/audio/Processors.hpp"
+#include "av/dsp/Biquad.hpp"
+#include "av/dsp/DelayLine.hpp"
+#include "av/dsp/Meter.hpp"
 
 #include <cstdlib>
 #include <new>
@@ -76,6 +79,29 @@ AV_TEST("CaptureBuffer::process performs no heap allocation") {
             capture.process(av::audio::AudioBufferView{},
                             av::audio::ConstAudioBufferView{input.data(), 2, 256},
                             av::audio::TransportInfo{});
+        }
+        allocations = window.count();
+    }
+    AV_CHECK_EQ(allocations, std::size_t{0});
+}
+
+AV_TEST("Biquad and DelayLine processing performs no heap allocation") {
+    av::dsp::Biquad filter;
+    filter.set_lowpass(48000.0, 1000.0, 0.707);
+    av::dsp::DelayLine delay(480);
+    av::dsp::LevelMeter meter;
+    std::vector<float> block(256, 0.1f); // allocated before the window opens
+
+    std::size_t allocations = 0;
+    {
+        AllocationWindow window;
+        for (int cycle = 0; cycle < 100; ++cycle) {
+            for (float& sample : block) {
+                sample = filter.process(sample);
+                delay.push(sample);
+                sample = delay.read(120);
+            }
+            meter.process(block.data(), block.size());
         }
         allocations = window.count();
     }

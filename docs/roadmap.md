@@ -9,7 +9,7 @@ Release gates are proposals, not delivery-date promises.
 | M01 | AV Core Framework | Implemented (PR #2, stacked on PR #1) |
 | M02 | Audio Device Framework | **Implemented on this branch** (stacked on M01). Linux ALSA and Null backends. WASAPI pending. |
 | M03 | Audio Engine Alpha | Planned |
-| M04 | DSP Framework | Planned |
+| M04 | DSP Framework | Complete (PR #5) |
 | M05 | MIDI Framework | Planned |
 | M06 | Custom UI Framework | Planned |
 | M07 | DAW Arrangement | Planned |
