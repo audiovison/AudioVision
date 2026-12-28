@@ -101,3 +101,9 @@ Branch `feature/m02-audio-device`. Pull request #3 (base: `feature/m01-av-core`)
 ## 15. Next milestone recommendation
 
 M03 — Audio Engine Alpha: a real-time callback on top of this device layer (playback and recording through ALSA, the transport, and the real-time-safe buffer path already provided by `SpscQueue` and `AlignedBuffer`).
+
+## Accepted with a known gap: Windows WASAPI
+Decision (review of PR #3): M02 is accepted with the Windows audio backend deferred. Windows currently
+lists only the Null backend. The WASAPI backend is tracked as follow-up work (planned for a later milestone)
+and must be implemented and verified on a Windows host or CI runner before Windows audio is considered supported.
+This sandbox cannot build or run WASAPI, so no WASAPI result is claimed here.
