@@ -5,9 +5,12 @@
 // (see docs/engineering/dependency-policy.md). It may be replaced by
 // GoogleTest in a later milestone via an approved ADR.
 
+#include <chrono>
 #include <cstdio>
 #include <functional>
 #include <string>
+#include <thread>
+#include <utility>
 #include <vector>
 
 namespace avtest {
@@ -36,6 +39,18 @@ struct Registrar {
 inline void report_failure(const char* file, int line, const std::string& message) {
     ++failure_count();
     std::fprintf(stderr, "  FAILED %s:%d: %s\n", file, line, message.c_str());
+}
+
+// Polls `pred` until it returns true or `timeout` elapses. Returns the final result of `pred`.
+template <class Predicate> bool wait_until(Predicate pred, std::chrono::milliseconds timeout) {
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    while (std::chrono::steady_clock::now() < deadline) {
+        if (pred()) {
+            return true;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    return pred();
 }
 
 } // namespace avtest

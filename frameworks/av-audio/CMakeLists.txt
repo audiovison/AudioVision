@@ -12,9 +12,11 @@ endif()
 message(STATUS "AudioVision audio: ALSA backend ${AV_AUDIO_HAS_ALSA}")
 
 add_library(av_audio
+    src/AudioEngine.cpp
     src/AudioTypes.cpp
     src/DeviceManager.cpp
     src/NullBackend.cpp
+    src/Processors.cpp
 )
 
 add_library(AudioVision::Audio ALIAS av_audio)
