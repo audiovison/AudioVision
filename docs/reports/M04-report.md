@@ -21,7 +21,8 @@ The framework has no device, window or threading dependency. It only depends on 
 - `LevelMeter`: `peak_decay` clamped to [0, 1]; NaN uses `kDefaultPeakDecay`.
 - `LevelMeter`: RMS window documented as cumulative since `reset()`, with a test.
 - `Biquad`: non-finite sample rate, frequency, Q or `gain_db` is ignored.
-- `gain_to_db`: positive subnormal gains now return a finite dB value (about -897 dB for the smallest). Only zero, negative and NaN map to -infinity.
+- `gain_to_db`: positive subnormal gains now return a finite dB value (about -897 dB for the smallest). Only zero, negative and NaN map to -infinity. The logarithm argument is clamped with `std::max` to the smallest subnormal. This was needed because the Ubuntu 24.04 cppcheck used in CI flagged `invalidFunctionArg` on the earlier guard form, which local cppcheck 2.22 did not report.
+- CI cppcheck check: the fixed code passes cppcheck 2.3 and 2.22 locally. cppcheck 2.17.1 exits 1 only on the informational `normalCheckLevelMaxBranches` message, which is not a finding. The exact CI version (Ubuntu 24.04 apt) could not be run here.
 
 ## Test results (execution evidence)
 - GCC 14.2 Debug, `-Werror`: 101/101 pass (83 at M03, plus 18 DSP tests).
