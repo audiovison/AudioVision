@@ -29,6 +29,12 @@ namespace detail {
 //    thread may call try_pop().
 //
 // This is the intended channel between the UI/control thread and the audio thread.
+#if defined(_MSC_VER)
+// The padding that C4324 reports is intentional: it separates the producer and consumer indices.
+#pragma warning(push)
+#pragma warning(disable : 4324)
+#endif
+
 template <class T> class SpscQueue {
     static_assert(std::is_trivially_copyable_v<T>,
                   "SpscQueue requires trivially copyable elements");
@@ -82,5 +88,9 @@ private:
     alignas(64) std::atomic<std::size_t> write_{0};
     alignas(64) std::atomic<std::size_t> read_{0};
 };
+
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
 
 } // namespace av::core
