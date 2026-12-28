@@ -2,6 +2,7 @@
 #include "av/midi/MidiClock.hpp"
 #include "av/midi/MidiScheduler.hpp"
 
+#include <limits>
 #include <vector>
 
 using namespace av::midi;
@@ -128,7 +129,7 @@ AV_TEST("Clock ignores invalid tempo values") {
     MidiClockGenerator clock(48000.0, 120.0);
     clock.set_bpm(0.0);
     clock.set_bpm(-5.0);
-    clock.set_bpm(1.0 / 0.0);
+    clock.set_bpm(std::numeric_limits<double>::infinity());
     AV_CHECK(clock.bpm() == 120.0);
     clock.set_bpm(90.0);
     AV_CHECK(clock.bpm() == 90.0);
