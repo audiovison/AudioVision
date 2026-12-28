@@ -1,6 +1,12 @@
 add_executable(av_unit_tests
     main.cpp
+    core/ConfigTests.cpp
+    core/EventsTests.cpp
     core/LogTests.cpp
+    core/MemoryTests.cpp
+    core/ResultTests.cpp
+    core/SpscQueueTests.cpp
+    core/ThreadingTests.cpp
     core/VersionTests.cpp
 )
 

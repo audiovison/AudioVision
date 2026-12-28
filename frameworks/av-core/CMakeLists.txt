@@ -1,5 +1,11 @@
+find_package(Threads REQUIRED)
+
 add_library(av_core
+    src/Config.cpp
     src/Log.cpp
+    src/Memory.cpp
+    src/Result.cpp
+    src/Threading.cpp
 )
 
 add_library(AudioVision::Core ALIAS av_core)
@@ -17,6 +23,7 @@ target_compile_definitions(av_core PUBLIC
 )
 
 target_link_libraries(av_core
+    PUBLIC  Threads::Threads
     PRIVATE av_warnings
 )
 

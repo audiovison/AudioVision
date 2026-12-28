@@ -9,7 +9,7 @@
 #include <cstdio>
 #include <cstring>
 
-int main(int argc, char **argv) {
+int main(int argc, char** argv) {
     const auto version = av::core::version();
 
     for (int i = 1; i < argc; ++i) {

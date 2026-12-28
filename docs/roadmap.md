@@ -5,8 +5,8 @@ Release gates are proposals, not delivery-date promises.
 
 | Milestone | Name | Status |
 | --- | --- | --- |
-| M00 | Project Foundation | **In progress** (this branch) |
-| M01 | AV Core Framework | Planned |
+| M00 | Project Foundation | Complete on PR #1 (pending review) |
+| M01 | AV Core Framework | **Implemented on this branch** (stacked on M00) |
 | M02 | Audio Device Framework | Planned |
 | M03 | Audio Engine Alpha | Planned |
 | M04 | DSP Framework | Planned |
