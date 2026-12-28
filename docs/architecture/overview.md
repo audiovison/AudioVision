@@ -42,6 +42,6 @@ flowchart TB
 
 | Module | Location | State |
 | --- | --- | --- |
-| AV Core (logging, version) | `frameworks/av-core` | Implemented, tested |
+| AV Core (logging, version, Result/Error, aligned memory, SPSC queue, signals, config, threading utilities, stopwatch) | `frameworks/av-core` | Implemented in M01, tested |
 | Application shell | `applications/audiovision` | Implemented (`--version`) |
 | All other modules | `frameworks/`, `engine/`, `modules/`, `plugins/`, `platform/` | Planned, placeholders only |
