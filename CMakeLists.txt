@@ -40,6 +40,7 @@ add_subdirectory(frameworks/av-midi)
 add_subdirectory(frameworks/av-ui)
 add_subdirectory(frameworks/av-arrange)
 add_subdirectory(frameworks/av-mixer)
+add_subdirectory(frameworks/av-fx)
 add_subdirectory(applications/audiovision)
 
 if(AV_BUILD_TESTS)

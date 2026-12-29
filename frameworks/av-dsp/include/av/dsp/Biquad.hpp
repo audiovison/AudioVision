@@ -12,6 +12,11 @@ public:
     void set_lowpass(double sample_rate, double frequency, double q) noexcept;
     void set_highpass(double sample_rate, double frequency, double q) noexcept;
     void set_peak(double sample_rate, double frequency, double q, double gain_db) noexcept;
+    // Shelves: `slope` is the RBJ shelf slope S (1.0 gives the steepest shelf without overshoot).
+    // Frequency is the shelf midpoint. Invalid input leaves the filter unchanged.
+    void set_low_shelf(double sample_rate, double frequency, double slope, double gain_db) noexcept;
+    void set_high_shelf(double sample_rate, double frequency, double slope,
+                        double gain_db) noexcept;
     void set_passthrough() noexcept;
 
     // Clears the delay state (for example at a transport rewind).

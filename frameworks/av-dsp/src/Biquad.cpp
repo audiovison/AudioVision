@@ -51,6 +51,59 @@ void Biquad::set_peak(double sample_rate, double frequency, double q, double gai
                      -2.0 * cos_w0, 1.0 - alpha / a);
 }
 
+namespace {
+
+// Shared RBJ shelf coefficients. `high` selects the high shelf.
+bool shelf_coefficients(double sample_rate, double frequency, double slope, double gain_db,
+                        bool high, double out[6]) noexcept {
+    if (!valid(sample_rate, frequency, slope) || !std::isfinite(gain_db)) {
+        return false;
+    }
+    const double a = std::pow(10.0, gain_db / 40.0);
+    const double w0 = 2.0 * kPi * frequency / sample_rate;
+    const double cos_w0 = std::cos(w0);
+    const double root = (a + 1.0 / a) * (1.0 / slope - 1.0) + 2.0;
+    if (root < 0.0) {
+        return false; // slope too steep for this gain
+    }
+    const double alpha = std::sin(w0) / 2.0 * std::sqrt(root);
+    const double two_sqrt_a_alpha = 2.0 * std::sqrt(a) * alpha;
+    if (!high) {
+        out[0] = a * ((a + 1.0) - (a - 1.0) * cos_w0 + two_sqrt_a_alpha);
+        out[1] = 2.0 * a * ((a - 1.0) - (a + 1.0) * cos_w0);
+        out[2] = a * ((a + 1.0) - (a - 1.0) * cos_w0 - two_sqrt_a_alpha);
+        out[3] = (a + 1.0) + (a - 1.0) * cos_w0 + two_sqrt_a_alpha;
+        out[4] = -2.0 * ((a - 1.0) + (a + 1.0) * cos_w0);
+        out[5] = (a + 1.0) + (a - 1.0) * cos_w0 - two_sqrt_a_alpha;
+    } else {
+        out[0] = a * ((a + 1.0) + (a - 1.0) * cos_w0 + two_sqrt_a_alpha);
+        out[1] = -2.0 * a * ((a - 1.0) + (a + 1.0) * cos_w0);
+        out[2] = a * ((a + 1.0) + (a - 1.0) * cos_w0 - two_sqrt_a_alpha);
+        out[3] = (a + 1.0) - (a - 1.0) * cos_w0 + two_sqrt_a_alpha;
+        out[4] = 2.0 * ((a - 1.0) - (a + 1.0) * cos_w0);
+        out[5] = (a + 1.0) - (a - 1.0) * cos_w0 - two_sqrt_a_alpha;
+    }
+    return true;
+}
+
+} // namespace
+
+void Biquad::set_low_shelf(double sample_rate, double frequency, double slope,
+                           double gain_db) noexcept {
+    double c[6];
+    if (shelf_coefficients(sample_rate, frequency, slope, gain_db, false, c)) {
+        set_coefficients(c[0], c[1], c[2], c[3], c[4], c[5]);
+    }
+}
+
+void Biquad::set_high_shelf(double sample_rate, double frequency, double slope,
+                            double gain_db) noexcept {
+    double c[6];
+    if (shelf_coefficients(sample_rate, frequency, slope, gain_db, true, c)) {
+        set_coefficients(c[0], c[1], c[2], c[3], c[4], c[5]);
+    }
+}
+
 void Biquad::set_passthrough() noexcept {
     set_coefficients(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
 }

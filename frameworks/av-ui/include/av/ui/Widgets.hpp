@@ -52,9 +52,12 @@ private:
 };
 
 // Horizontal slider with a value in [0, 1]. Dragging keeps updating the value outside the bounds.
+enum class Orientation : std::uint8_t { Horizontal, Vertical };
+
 class Slider final : public Widget {
 public:
-    Slider();
+    // Horizontal: value 0 at the left edge. Vertical: value 0 at the bottom edge.
+    explicit Slider(Orientation orientation = Orientation::Horizontal);
 
     std::function<void(float)> on_change;
 
@@ -65,6 +68,7 @@ public:
     bool on_pointer(const PointerEvent& event) override;
 
 private:
+    Orientation orientation_;
     float value_ = 0.0f;
     bool dragging_ = false;
 };

@@ -14,8 +14,9 @@ namespace {
 constexpr float kColumnWidth = 74.0f;
 constexpr float kColumnHeight = 300.0f;
 
-std::unique_ptr<av::ui::Slider> make_slider(float value) {
-    auto slider = std::make_unique<av::ui::Slider>();
+std::unique_ptr<av::ui::Slider>
+make_slider(float value, av::ui::Orientation orientation = av::ui::Orientation::Horizontal) {
+    auto slider = std::make_unique<av::ui::Slider>(orientation);
     slider->set_value(value);
     return slider;
 }
@@ -49,7 +50,7 @@ MixerView::MixerView(av::ui::Ui& ui, Mixer& mixer, const std::vector<std::string
         auto pan = make_slider((mixer.strip_pan(s) + 1.0f) / 2.0f);
         pan->preferred = av::ui::Size{0.0f, 14.0f};
 
-        auto fader = make_slider(gain_to_fader(mixer.strip_gain(s)));
+        auto fader = make_slider(gain_to_fader(mixer.strip_gain(s)), av::ui::Orientation::Vertical);
         fader->preferred = av::ui::Size{0.0f, 160.0f};
 
         auto mute = std::make_unique<av::ui::Toggle>();
@@ -96,7 +97,8 @@ MixerView::MixerView(av::ui::Ui& ui, Mixer& mixer, const std::vector<std::string
     master->preferred = av::ui::Size{kColumnWidth, kColumnHeight};
     auto master_label = std::make_unique<av::ui::Label>("Master", 1);
     master_label->preferred = av::ui::Size{0.0f, 12.0f};
-    auto master_fader = make_slider(gain_to_fader(mixer.master_gain()));
+    auto master_fader =
+        make_slider(gain_to_fader(mixer.master_gain()), av::ui::Orientation::Vertical);
     master_fader->preferred = av::ui::Size{0.0f, 160.0f};
     auto master_mute = std::make_unique<av::ui::Toggle>();
     master_mute->preferred = av::ui::Size{0.0f, 18.0f};
