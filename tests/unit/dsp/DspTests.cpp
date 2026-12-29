@@ -228,3 +228,46 @@ AV_TEST("Biquad ignores non-finite parameters and keeps its previous setting") {
     filter.set_highpass(kRate, 1000.0, inf);
     AV_CHECK(filter.process(0.5f) == 0.5f);
 }
+
+AV_TEST("Biquad rejects shelf slope above 1 and gains beyond 60 dB, leaving the filter unchanged") {
+    av::dsp::Biquad b;
+    b.set_lowpass(48000.0, 1000.0, 0.707);
+    const auto before = b.coefficients();
+    b.set_low_shelf(48000.0, 200.0, 1.5, 6.0); // slope > 1
+    AV_CHECK(b.coefficients() == before);
+    b.set_high_shelf(48000.0, 4000.0, 0.0, 6.0); // slope must be > 0
+    AV_CHECK(b.coefficients() == before);
+    b.set_peak(48000.0, 1000.0, 1.0, 100.0); // gain beyond 60 dB
+    AV_CHECK(b.coefficients() == before);
+    b.set_high_shelf(48000.0, 4000.0, 1.0, std::numeric_limits<double>::quiet_NaN());
+    AV_CHECK(b.coefficients() == before);
+    b.set_peak(48000.0, 24000.0, 1.0, 6.0); // at Nyquist: rejected
+    AV_CHECK(b.coefficients() == before);
+}
+
+AV_TEST("Biquad accepts extreme valid designs with finite coefficients") {
+    av::dsp::Biquad b;
+    b.set_peak(44100.0, 20.0, 18.0, -60.0);
+    auto c = b.coefficients();
+    AV_CHECK(std::isfinite(c.b0) && std::isfinite(c.b1) && std::isfinite(c.b2));
+    AV_CHECK(std::isfinite(c.a1) && std::isfinite(c.a2));
+    b.set_low_shelf(44100.0, 20.0, 1.0, 60.0);
+    c = b.coefficients();
+    AV_CHECK(std::isfinite(c.b0) && std::isfinite(c.a2));
+    b.set_high_shelf(48000.0, 22000.0, 0.1, -60.0);
+    AV_CHECK(std::isfinite(b.process(1.0f)));
+}
+
+AV_TEST("Biquad set_coefficients rejects non-finite values and keeps the old ones") {
+    av::dsp::Biquad b;
+    b.set_lowpass(48000.0, 1000.0, 0.707);
+    const auto good = b.coefficients();
+    av::dsp::Biquad::Coefficients bad = good;
+    bad.a1 = std::numeric_limits<double>::infinity();
+    b.set_coefficients(bad);
+    AV_CHECK(b.coefficients() == good);
+
+    av::dsp::Biquad::Coefficients pass;
+    b.set_coefficients(pass);
+    AV_CHECK(b.process(0.5f) == 0.5f);
+}

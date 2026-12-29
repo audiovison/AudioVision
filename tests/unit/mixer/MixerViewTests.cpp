@@ -29,6 +29,14 @@ void drag_slider(av::ui::Ui& ui, av::ui::Widget& slider, float fraction) {
     AV_CHECK(ui.dispatch(PointerEvent{PointerAction::Up, av::ui::Point{x, y}}));
 }
 
+// Drags a vertical fader: `fraction` of the way up from the bottom edge.
+void drag_fader(av::ui::Ui& ui, av::ui::Widget& fader, float fraction) {
+    const float x = fader.bounds.x + fader.bounds.width / 2.0f;
+    const float y = fader.bounds.bottom() - fraction * fader.bounds.height;
+    AV_CHECK(ui.dispatch(PointerEvent{PointerAction::Down, av::ui::Point{x, y}}));
+    AV_CHECK(ui.dispatch(PointerEvent{PointerAction::Up, av::ui::Point{x, y}}));
+}
+
 void click(av::ui::Ui& ui, av::ui::Widget& widget) {
     const av::ui::Point p{widget.bounds.x + widget.bounds.width / 2.0f,
                           widget.bounds.y + widget.bounds.height / 2.0f};
@@ -74,8 +82,8 @@ AV_TEST("Dragging a fader and clicking mute and solo change the mixer") {
     MixerView view(ui, *mixer, {"A", "B"});
     auto& strip = child(ui.root(), 1);
 
-    // Bounds are half-open, so aim just inside the right edge. 2 * 0.99^2 is about 1.96.
-    drag_slider(ui, child(strip, 2), 0.99f);
+    // Bounds are half-open, so aim just inside the top edge. 2 * 0.99^2 is about 1.96.
+    drag_fader(ui, child(strip, 2), 0.99f);
     AV_CHECK(mixer->strip_gain(1) > 1.9f);
     AV_CHECK(mixer->strip_gain(1) <= 2.0f);
 

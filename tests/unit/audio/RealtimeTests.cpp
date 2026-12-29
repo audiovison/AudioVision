@@ -5,6 +5,7 @@
 #include "av/dsp/Biquad.hpp"
 #include "av/dsp/DelayLine.hpp"
 #include "av/dsp/Meter.hpp"
+#include "av/fx/Effects.hpp"
 #include "av/midi/MidiParser.hpp"
 #include "av/midi/MidiScheduler.hpp"
 #include "av/mixer/Mixer.hpp"
@@ -210,6 +211,44 @@ AV_TEST("Mixer::process performs no heap allocation") {
         AllocationWindow window;
         for (int block = 0; block < 32; ++block) {
             mixer->process(AudioBufferView{out.data(), 2, 256}, inputs, transport);
+        }
+        AV_CHECK_EQ(window.count(), std::size_t{0});
+    }
+}
+
+AV_TEST("Built-in effects perform no heap allocation in process") {
+    using av::audio::AudioBufferView;
+    using av::audio::TransportInfo;
+    av::fx::GainEffect gain(48000);
+    av::fx::EqEffect eq(48000);
+    av::fx::FilterEffect filter(48000);
+    av::fx::DelayEffect delay(48000, 50.0f);
+    AV_CHECK(gain.set_gain_db(-3.0f).ok());
+    AV_CHECK(
+        eq.set_band(0, av::fx::BandSettings{av::fx::BandType::Peak, 1000.0f, 1.0f, 6.0f}).ok());
+    AV_CHECK(eq.set_band(1, av::fx::BandSettings{av::fx::BandType::HighShelf, 6000.0f, 0.7f, -4.0f})
+                 .ok());
+    AV_CHECK(filter.set_type(av::fx::FilterType::Lowpass).ok());
+    AV_CHECK(filter.set_cutoff(4000.0f).ok());
+    AV_CHECK(delay.set_time_ms(20.0f).ok());
+    AV_CHECK(delay.set_feedback(0.4f).ok());
+
+    std::vector<float> buffer(256 * 2, 0.25f);
+    TransportInfo transport;
+    transport.playing = true;
+    // The first block configures the filters (allowed to allocate in that they do not; the test
+    // checks the steady state after the parameters were applied).
+    gain.process(AudioBufferView{buffer.data(), 2, 256}, transport);
+    eq.process(AudioBufferView{buffer.data(), 2, 256}, transport);
+    filter.process(AudioBufferView{buffer.data(), 2, 256}, transport);
+    delay.process(AudioBufferView{buffer.data(), 2, 256}, transport);
+    {
+        AllocationWindow window;
+        for (int block = 0; block < 32; ++block) {
+            gain.process(AudioBufferView{buffer.data(), 2, 256}, transport);
+            eq.process(AudioBufferView{buffer.data(), 2, 256}, transport);
+            filter.process(AudioBufferView{buffer.data(), 2, 256}, transport);
+            delay.process(AudioBufferView{buffer.data(), 2, 256}, transport);
         }
         AV_CHECK_EQ(window.count(), std::size_t{0});
     }

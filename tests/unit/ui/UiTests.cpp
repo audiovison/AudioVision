@@ -242,3 +242,28 @@ AV_TEST("Writing a PNG to an unwritable path reports IoError") {
     AV_CHECK(!status.ok());
     AV_CHECK(status.error().code == av::core::ErrorCode::IoError);
 }
+
+AV_TEST("Vertical slider: value 0 at the bottom, 1 at the top, drag maps to height") {
+    av::ui::Slider slider(av::ui::Orientation::Vertical);
+    slider.bounds = av::ui::Rect{10.0f, 20.0f, 24.0f, 100.0f};
+    AV_CHECK(slider.preferred.width == 24.0f);
+    slider.set_value(0.25f);
+    AV_CHECK(slider.value() == 0.25f);
+
+    // Press 20 px below the top edge (80 px above the bottom): value 0.8.
+    av::ui::PointerEvent down{av::ui::PointerAction::Down, av::ui::Point{20.0f, 40.0f}};
+    AV_CHECK(slider.on_pointer(down));
+    AV_CHECK(std::fabs(slider.value() - 0.8f) < 1e-5f);
+
+    // Dragging above the top clamps to 1.
+    av::ui::PointerEvent move{av::ui::PointerAction::Move, av::ui::Point{20.0f, -50.0f}};
+    AV_CHECK(slider.on_pointer(move));
+    AV_CHECK(slider.value() == 1.0f);
+    slider.on_pointer(
+        av::ui::PointerEvent{av::ui::PointerAction::Up, av::ui::Point{20.0f, -50.0f}});
+
+    // Without a press, moves do nothing.
+    AV_CHECK(!slider.on_pointer(
+        av::ui::PointerEvent{av::ui::PointerAction::Move, av::ui::Point{20.0f, 100.0f}}));
+    AV_CHECK(slider.value() == 1.0f);
+}

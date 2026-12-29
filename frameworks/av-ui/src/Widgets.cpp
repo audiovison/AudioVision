@@ -80,8 +80,8 @@ void Label::paint(Canvas& canvas, const Theme& theme) const {
 
 // ---- Slider -----------------------------------------------------------------
 
-Slider::Slider() {
-    preferred = Size{0.0f, 24.0f};
+Slider::Slider(Orientation orientation) : orientation_(orientation) {
+    preferred = orientation == Orientation::Horizontal ? Size{0.0f, 24.0f} : Size{24.0f, 0.0f};
 }
 
 void Slider::set_value(float value) noexcept {
@@ -89,13 +89,24 @@ void Slider::set_value(float value) noexcept {
 }
 
 void Slider::paint(Canvas& canvas, const Theme& theme) const {
-    const float track_height = 6.0f;
-    const float track_y = bounds.y + (bounds.height - track_height) / 2.0f;
-    canvas.fill_rect(Rect{bounds.x, track_y, bounds.width, track_height}, theme.track);
-    canvas.fill_rect(Rect{bounds.x, track_y, bounds.width * value_, track_height}, theme.accent);
-    const float knob_width = 10.0f;
-    const float knob_x = bounds.x + bounds.width * value_ - knob_width / 2.0f;
-    canvas.fill_rect(Rect{knob_x, bounds.y, knob_width, bounds.height}, theme.knob);
+    const float track_thickness = 6.0f;
+    const float knob_thickness = 10.0f;
+    if (orientation_ == Orientation::Horizontal) {
+        const float track_y = bounds.y + (bounds.height - track_thickness) / 2.0f;
+        canvas.fill_rect(Rect{bounds.x, track_y, bounds.width, track_thickness}, theme.track);
+        canvas.fill_rect(Rect{bounds.x, track_y, bounds.width * value_, track_thickness},
+                         theme.accent);
+        const float knob_x = bounds.x + bounds.width * value_ - knob_thickness / 2.0f;
+        canvas.fill_rect(Rect{knob_x, bounds.y, knob_thickness, bounds.height}, theme.knob);
+    } else {
+        const float track_x = bounds.x + (bounds.width - track_thickness) / 2.0f;
+        canvas.fill_rect(Rect{track_x, bounds.y, track_thickness, bounds.height}, theme.track);
+        const float filled = bounds.height * value_;
+        canvas.fill_rect(Rect{track_x, bounds.bottom() - filled, track_thickness, filled},
+                         theme.accent);
+        const float knob_y = bounds.bottom() - bounds.height * value_ - knob_thickness / 2.0f;
+        canvas.fill_rect(Rect{bounds.x, knob_y, bounds.width, knob_thickness}, theme.knob);
+    }
 }
 
 bool Slider::on_pointer(const PointerEvent& event) {
@@ -106,10 +117,13 @@ bool Slider::on_pointer(const PointerEvent& event) {
     if (event.action == PointerAction::Down) {
         dragging_ = true;
     }
-    if (!dragging_ || bounds.width <= 0.0f) {
+    const float length = orientation_ == Orientation::Horizontal ? bounds.width : bounds.height;
+    if (!dragging_ || length <= 0.0f) {
         return false;
     }
-    const float value = clamp01((event.position.x - bounds.x) / bounds.width);
+    const float value = orientation_ == Orientation::Horizontal
+                            ? clamp01((event.position.x - bounds.x) / bounds.width)
+                            : clamp01((bounds.bottom() - event.position.y) / bounds.height);
     if (value != value_) {
         value_ = value;
         if (on_change) {
